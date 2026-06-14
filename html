@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>3rb.io — Multibox | Endymion Edition</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css?family=Oswald:300,400|Raleway:300,400,500|Ubuntu:400,500,700" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* ========== أنماط Endymion المعدلة ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            overflow: hidden;
+            font-family: 'Ubuntu', sans-serif;
+        }
+        
+        /* Canvas اللعبة */
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            display: block;
+        }
+        
+        /* ========== نظام القوائم ========== */
+        #menu-overlay {
+            position: fixed;
+            z-index: 100;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+        }
+        
+        /* بطاقة اللاعب */
+        #player-data {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 380px;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #1e1e2e, #16162a);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+        
+        /* شريط التنقل */
+        #nav-menu {
+            background: rgba(0,0,0,0.5);
+            padding: 12px 20px;
+            text-align: right;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        #control-container {
+            float: left;
+        }
+        
+        .nav-buttons {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            margin: 0 4px;
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            line-height: 36px;
+            color: white;
+        }
+        
+        .nav-buttons:hover {
+            background: #00ff88;
+            transform: scale(1.05);
+            color: #000;
+        }
+        
+        /* الدائرة الرئيسية (الملف الشخصي) */
+        .bar-circle-outer {
+            width: 120px;
+            height: 120px;
+            margin: 30px auto;
+            background: linear-gradient(135deg, #00ff88, #00bfff);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.3s;
+            position: relative;
+        }
+        
+        .bar-circle-outer:hover {
+            transform: scale(1.05);
+        }
+        
+        .bar-circle {
+            position: absolute;
+            width: 104px;
+            height: 104px;
+            background: #1e1e2e;
+            border-radius: 50%;
+            top: 8px;
+            left: 8px;
+        }
+        
+        .skin-preview {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            margin: 7px;
+            background: linear-gradient(135deg, #ff6b6b, #4ecdc4);
+            background-size: cover;
+        }
+        
+        /* حقول الإدخال */
+        .inputs-box {
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .menu-inputs {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            padding: 12px 15px;
+            color: white;
+            font-family: 'Ubuntu', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+        
+        .menu-inputs:focus {
+            border-color: #00ff88;
+            box-shadow: 0 0 10px rgba(0,255,136,0.3);
+        }
+        
+        #tag, #tag2 {
+            width: 80px;
+        }
+        
+        #nick {
+            width: 160px;
+        }
+        
+        #arbSkin, #skin {
+            width: 120px;
+        }
+        
+        #servers {
+            width: 100%;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            cursor: pointer;
+        }
+        
+        /* الأزرار */
+        #button-play, #button-spectate {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Ubuntu', sans-serif;
+        }
+        
+        #button-play {
+            background: linear-gradient(135deg, #6442ca, #4a2f9e);
+            color: white;
+        }
+        
+        #button-play:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(100,66,202,0.4);
+        }
+        
+        #button-spectate {
+            background: linear-gradient(135deg, #ef9010, #c07008);
+            color: white;
+        }
+        
+        #button-spectate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(239,144,16,0.4);
+        }
+        
+        /* ========== لوحة الإعدادات ========== */
+        #settings {
+            display: none;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 450px;
+            max-height: 80vh;
+            background: rgba(20,20,35,0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow-y: auto;
+            z-index: 200;
+        }
+        
+        .settings-container {
+            padding: 20px;
+        }
+        
+        .settings-close {
+            text-align: right;
+            padding: 15px;
+            cursor: pointer;
+            color: #999;
+            font-size: 20px;
+        }
+        
+        .settings-close:hover {
+            color: #ff4444;
+        }
+        
+        .row {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .title {
+            font-family: 'Raleway', sans-serif;
+            text-transform: uppercase;
+            font-weight: 600;
+            font-size: 13px;
+            color: #aaa;
+        }
+        
+        .settings-options {
+            float: right;
+            font-family: 'Raleway', sans-serif;
+            font-size: 13px;
+            color: #00ff88;
+        }
+        
+        .settings-options i {
+            cursor: pointer;
+            margin: 0 5px;
+        }
+        
+        /* ========== لوحة الإدخالات ========== */
+        #inputs {
+            display: none;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            background: rgba(20,20,35,0.98);
+            border-radius: 20px;
+            z-index: 200;
+        }
+        
+        .inputs-tab-bar {
+            display: flex;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px 20px 0 0;
+        }
+        
+        .inputs-tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #aaa;
+            border-radius: 10px;
+        }
+        
+        .inputs-tab.active {
+            background: #00ff88;
+            color: #000;
+        }
+        
+        .inputs-menu-container {
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .inputs-menu {
+            display: none;
+        }
+        
+        .inputs-menu.active {
+            display: block;
+        }
+        
+        .row .key {
+            float: right;
+            background: #000;
+            padding: 5px 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            cursor: pointer;
+        }
+        
+        /* ========== لوحة الثيم ========== */
+        #theme {
+            display: none;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 450px;
+            max-height: 80vh;
+            background: rgba(20,20,35,0.98);
+            border-radius: 20px;
+            overflow-y: auto;
+            z-index: 200;
+        }
+        
+        .theme-container {
+            padding: 20px;
+        }
+        
+        .theme-close {
+            text-align: right;
+            padding: 15px;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        /* ========== HUD (واجهة اللعب) ========== */
+        #huds {
+            position: fixed;
+            z-index: 50;
+            pointer-events: none;
+        }
+        
+        #leaderboard-hud {
+            position: fixed;
+            right: 20px;
+            top: 80px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            padding: 15px 25px;
+            border-radius: 16px;
+            text-align: right;
+            min-width: 200px;
+            pointer-events: auto;
+        }
+        
+        #leaderboard-head {
+            font-family: 'Oswald', sans-serif;
+            font-size: 24px;
+            color: #00ff88;
+            border-bottom: 2px solid #00ff88;
+            margin-bottom: 10px;
+        }
+        
+        #leaderboard-positions {
+            color: white;
+            font-size: 14px;
+        }
+        
+        #stats-hud {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            border-radius: 16px;
+            color: white;
+            font-family: monospace;
+            font-size: 16px;
+        }
+        
+        #message-hud {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+        }
+        
+        #message {
+            width: 100%;
+            background: rgba(0,0,0,0.7);
+            border: 1px solid #00ff88;
+            border-radius: 30px;
+            padding: 12px 20px;
+            color: white;
+            font-family: 'Ubuntu', sans-serif;
+            outline: none;
+        }
+        
+        #chatroom {
+            position: fixed;
+            bottom: 90px;
+            left: 20px;
+            width: 300px;
+            max-height: 250px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.5);
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 12px;
+        }
+        
+        .chatroom-row {
+            margin-bottom: 8px;
+            color: #ddd;
+        }
+        
+        .chatroom-row .nick {
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        /* ========== شاشة التحميل ========== */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        .ls-title {
+            font-size: 48px;
+            font-family: 'Oswald', sans-serif;
+            color: #00ff88;
+            text-shadow: 0 0 20px #00ff88;
+        }
+        
+        .ls-spinner {
+            margin-top: 30px;
+            font-size: 24px;
+            color: white;
+        }
+        
+        .fa-spin {
+            animation: fa-spin 2s infinite linear;
+        }
+        
+        @keyframes fa-spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* شريط التمرير المخصص */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #1a1a2e;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #00ff88;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="loading-screen">
+    <div class="ls-title">3rb.io</div>
+    <div class="ls-spinner">
+        <i class="fas fa-circle-notch fa-spin"></i> Loading Endymion...
+    </div>
+</div>
+
+<div id="menu-overlay">
+    <div id="player-data">
+        <div id="nav-menu">
+            <div id="control-container">
+                <a id="button-settings" class="nav-buttons"><i class="material-icons">tune</i></a>
+                <a id="button-inputs" class="nav-buttons"><i class="material-icons">keyboard</i></a>
+                <a id="button-theme" class="nav-buttons"><i class="material-icons">color_lens</i></a>
+            </div>
+        </div>
+        
+        <div class="bar-circle-outer">
+            <div class="bar-circle">
+                <div class="skin-preview"></div>
+            </div>
+        </div>
+        
+        <div class="inputs-box">
+            <input class="menu-inputs" id="tag" placeholder="Tag" maxlength="3">
+            <input class="menu-inputs" id="nick" placeholder="Nickname">
+            <input class="menu-inputs" id="skin" placeholder="Skin URL">
+            <select class="menu-inputs" id="servers">
+                <option value="">Select Server...</option>
+            </select>
+            <button id="button-play"><i class="fas fa-play"></i> Play</button>
+            <button id="button-spectate"><i class="fas fa-eye"></i> Spectate</button>
+        </div>
+    </div>
+    
+    <!-- لوحة الإعدادات -->
+    <div id="settings" class="menu-panel">
+        <div class="settings-close"><i class="fas fa-times"></i></div>
+        <div class="settings-container">
+            <div class="row">
+                <span class="title">Language</span>
+                <span class="settings-options" type="options" name="language">
+                    <i class="fas fa-chevron-left"></i>
+                    <b value="EN" class="active">English</b>
+                    <i class="fas fa-chevron-right"></i>
+                </span>
+            </div>
+            <div class="row">
+                <span class="title">Zoom Speed</span>
+                <span class="settings-options" type="range" name="zoomSpeed">
+                    <i class="fas fa-chevron-left"></i>
+                    <span value="92" step="2" min="70" max="96" class="outer"><span class="inner"></span></span>
+                    <i class="fas fa-chevron-right"></i>
+                    <span class="range-value">[92]</span>
+                </span>
+            </div>
+            <div class="row">
+                <span class="title">Camera Speed</span>
+                <span class="settings-options" type="range" name="cameraSpeed">
+                    <i class="fas fa-chevron-left"></i>
+                    <span value="2" step="1" min="1" max="20" class="outer"><span class="inner"></span></span>
+                    <i class="fas fa-chevron-right"></i>
+                    <span class="range-value">[2]</span>
+                </span>
+            </div>
+            <div class="row">
+                <span class="title">Auto Zoom</span>
+                <span class="settings-options" type="options" name="autoZoom">
+                    <i class="fas fa-chevron-left"></i>
+                    <b value="off">Off</b>
+                    <b value="on" class="active">On</b>
+                    <i class="fas fa-chevron-right"></i>
+                </span>
+            </div>
+            <div class="row">
+                <span class="title">Cell Nick</span>
+                <span class="settings-options" type="options" name="cellNick">
+                    <i class="fas fa-chevron-left"></i>
+                    <b value="off">Off</b>
+                    <b value="on" class="active">On</b>
+                    <i class="fas fa-chevron-right"></i>
+                </span>
+            </div>
+            <div class="row">
+                <span class="title">Cell Mass</span>
+                <span class="settings-options" type="options" name="cellMass">
+                    <i class="fas fa-chevron-left"></i>
+                    <b value="off">Off</b>
+                    <b value="shortened" class="active">Shortened</b>
+                    <b value="full">Full</b>
+                    <i class="fas fa-chevron-right"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- لوحة الإدخالات -->
+    <div id="inputs" class="menu-panel">
+        <div class="inputs-tab-bar">
+            <span class="inputs-tab active" target="#hotkeys"><i class="fas fa-keyboard"></i> Hotkeys</span>
+            <span class="inputs-tab" target="#mouse"><i class="fas fa-mouse-pointer"></i> Mouse</span>
+            <span class="inputs-tab close" target="#close"><i class="fas fa-times"></i></span>
+        </div>
+        <div class="inputs-menu-container">
+            <div id="hotkeys" class="inputs-menu active">
+                <div class="row" name="feedKey"><span class="title">Feed</span><input class="key" value="W"></div>
+                <div class="row" name="splitKey"><span class="title">Split</span><input class="key" value="SPACE"></div>
+                <div class="row" name="respawnKey"><span class="title">Quick Respawn</span><input class="key" value="TILDE"></div>
+                <div class="row" name="chatKey"><span class="title">Chat</span><input class="key" value="ENTER"></div>
+                <div class="row" name="toggleNick"><span class="title">Toggle Nick</span><input class="key" value="N"></div>
+                <div class="row" name="toggleMass"><span class="title">Toggle Mass</span><input class="key" value="M"></div>
+            </div>
+            <div id="mouse" class="inputs-menu">
+                <div class="row"><span class="title">Left Click</span><span class="mouse-options">Feed</span></div>
+                <div class="row"><span class="title">Right Click</span><span class="mouse-options">Split</span></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- لوحة الثيم -->
+    <div id="theme" class="menu-panel">
+        <div class="theme-close"><i class="fas fa-times"></i></div>
+        <div class="theme-container">
+            <div class="row">
+                <span class="title">Theme Preset</span>
+                <span class="theme-options" type="options" name="selectedPreset">
+                    <i class="fas fa-chevron-left"></i>
+                    <b value="custom" class="active">Custom</b>
+                    <i class="fas fa-chevron-right"></i>
+                </span>
+            </div>
+            <div class="row">
+                <span class="title">Nick Color</span>
+                <span class="theme-options"><input type="color" id="nickColor" value="#ffffff"></span>
+            </div>
+            <div class="row">
+                <span class="title">Border Color</span>
+                <span class="theme-options"><input type="color" id="borderColor" value="#00ff88"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="huds">
+    <div id="leaderboard-hud">
+        <div id="leaderboard-head">Multibox</div>
+        <div id="leaderboard-positions"></div>
+    </div>
+    <div id="stats-hud"><i class="fas fa-lock"></i> 0</div>
+    <div id="message-hud">
+        <input id="message" placeholder="Type a message...">
+    </div>
+    <div id="chatroom"></div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.socket.io/3.1.3/socket.io.min.js"></script>
+
+<script>
+// ========== Endymion Script v1.0 - جاهز للاستخدام ==========
+(function() {
+    console.log('✨ Endymion Script Loaded');
+    
+    // متغيرات اللعبة
+    let socket = null;
+    let isConnected = false;
+    let currentTab = 0; // 0 = main, 1 = second (multibox)
+    
+    // إعدادات اللاعب
+    let playerSettings = {
+        tag: '',
+        nick: 'Player',
+        skin: '',
+        server: ''
+    };
+    
+    // تحميل الإعدادات المحفوظة
+    function loadSettings() {
+        playerSettings.tag = localStorage.getItem('endymion_tag') || '';
+        playerSettings.nick = localStorage.getItem('endymion_nick') || 'Player' + Math.floor(Math.random() * 1000);
+        playerSettings.skin = localStorage.getItem('endymion_skin') || '';
+        
+        $('#tag').val(playerSettings.tag);
+        $('#nick').val(playerSettings.nick);
+        $('#skin').val(playerSettings.skin);
+    }
+    
+    // حفظ الإعدادات
+    function saveSettings() {
+        localStorage.setItem('endymion_tag', playerSettings.tag);
+        localStorage.setItem('endymion_nick', playerSettings.nick);
+        localStorage.setItem('endymion_skin', playerSettings.skin);
+    }
+    
+    // تحديث معاينة السكين
+    function updateSkinPreview(url) {
+        if (url && url.trim() !== '') {
+            $('.skin-preview').css('background-image', 'url(' + url + ')');
+            $('.skin-preview').css('background-size', 'cover');
+        } else {
+            $('.skin-preview').css('background-image', 'linear-gradient(135deg, #ff6b6b, #4ecdc4)');
+        }
+    }
+    
+    // الاتصال بالسيرفر
+    function connectToServer(serverUrl, isSpectate = false) {
+        if (socket) {
+            socket.disconnect();
+        }
+        
+        $('#loading-screen').fadeIn();
+        
+        socket = io(serverUrl, {
+            transports: ['websocket'],
+            reconnection: true,
+            reconnectionAttempts: 5
+        });
+        
+        socket.on('connect', function() {
+            console.log('✅ Connected to server');
+            isConnected = true;
+            
+            // إرسال بيانات اللاعب
+            socket.emit('setNick', {
+                nick: playerSettings.nick,
+                tag: playerSettings.tag,
+                skin: playerSettings.skin,
+                spectate: isSpectate
+            });
+            
+            setTimeout(() => {
+                $('#loading-screen').fadeOut();
+                $('#menu-overlay').fadeOut();
+            }, 1000);
+        });
+        
+        socket.on('connect_error', function(err) {
+            console.error('❌ Connection error:', err);
+            $('#loading-screen').fadeOut();
+            alert('Failed to connect to server! Please try again.');
+        });
+        
+        socket.on('disconnect', function() {
+            console.log('❌ Disconnected');
+            isConnected = false;
+            $('#menu-overlay').fadeIn();
+        });
+        
+        socket.on('leaderboard', function(data) {
+            updateLeaderboard(data);
+        });
+        
+        socket.on('chat', function(data) {
+            addChatMessage(data.nick, data.message);
+        });
+        
+        socket.on('stats', function(data) {
+            updateStats(data);
+        });
+    }
+    
+    // تحديث لوحة المتصدرين
+    function updateLeaderboard(players) {
+        let html = '';
+        players.slice(0, 10).forEach((p, i) => {
+            html += `<div>${i+1}. ${p.nick} - ${p.score || p.mass || 0}</div>`;
+        });
+        $('#leaderboard-positions').html(html || 'No players');
+    }
+    
+    // تحديث الإحصائيات
+    function updateStats(stats) {
+        $('#stats-hud').html(`<i class="fas fa-lock"></i> ${stats.mass || 0} | ${stats.score || 0} pts`);
+    }
+    
+    // إضافة رسالة دردشة
+    function addChatMessage(nick, message) {
+        const chatDiv = $('#chatroom');
+        const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        chatDiv.append(`<div class="chatroom-row"><span class="nick">${nick}:</span> <span class="message">${message}</span></div>`);
+        chatDiv.scrollTop(chatDiv[0].scrollHeight);
+        
+        // حذف أقدم الرسائل إذا زادت عن 50
+        if (chatDiv.children().length > 50) {
+            chatDiv.children().first().remove();
+        }
+    }
+    
+    // إرسال رسالة
+    function sendMessage() {
+        const msg = $('#message').val().trim();
+        if (msg !== '' && socket && isConnected) {
+            socket.emit('chat', msg);
+            $('#message').val('');
+        }
+    }
+    
+    // تبديل علامة التبويب (multibox)
+    function switchTab() {
+        currentTab = currentTab === 0 ? 1 : 0;
+        if (socket && isConnected) {
+            socket.emit('switchTab', currentTab);
+        }
+        console.log('Switched to tab:', currentTab);
+    }
+    
+    // أحداث اللعبة (حركة الفأرة)
+    let mouseX = 0, mouseY = 0;
+    $(document).on('mousemove', function(e) {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        if (socket && isConnected && !$('#menu-overlay').is(':visible')) {
+            socket.emit('move', { x: mouseX, y: mouseY });
+        }
+    });
+    
+    // أحداث النقر
+    $(document).on('click', function(e) {
+        if (socket && isConnected && !$('#menu-overlay').is(':visible')) {
+            if (e.button === 0) socket.emit('feed');
+            else if (e.button === 2) socket.emit('split');
+        }
+    });
+    
+    // منع القائمة اليمنى
+    $(document).on('contextmenu', function(e) {
+        if (!isConnected) return;
+        e.preventDefault();
+    });
+    
+    // إرسال رسالة بالإنتر
+    $('#message').on('keypress', function(e) {
+        if (e.which === 13) {
+            sendMessage();
+        }
+    });
+    
+    // ========== أحداث القوائم ==========
+    
+    // فتح/إغلاق الإعدادات
+    let settingsOpen = false;
+    $('#button-settings').on('click', function() {
+        if (settingsOpen) {
+            $('#settings').fadeOut();
+        } else {
+            $('#settings').fadeIn();
+            $('#inputs').fadeOut();
+            $('#theme').fadeOut();
+        }
+        settingsOpen = !settingsOpen;
+    });
+    
+    // فتح/إغلاق الإدخالات
+    let inputsOpen = false;
+    $('#button-inputs').on('click', function() {
+        if (inputsOpen) {
+            $('#inputs').fadeOut();
+        } else {
+            $('#inputs').fadeIn();
+            $('#settings').fadeOut();
+            $('#theme').fadeOut();
+        }
+        inputsOpen = !inputsOpen;
+    });
+    
+    // فتح/إغلاق الثيم
+    let themeOpen = false;
+    $('#button-theme').on('click', function() {
+        if (themeOpen) {
+            $('#theme').fadeOut();
+        } else {
+            $('#theme').fadeIn();
+            $('#settings').fadeOut();
+            $('#inputs').fadeOut();
+        }
+        themeOpen = !themeOpen;
+    });
+    
+    // إغلاق القوائم عند الضغط خارجها
+    $(document).on('click', function(e) {
+        if (!$(e.target).closest('#settings, #button-settings, #inputs, #button-inputs, #theme, #button-theme, .inputs-tab, .settings-options, .theme-options, .key').length) {
+            $('#settings').fadeOut();
+            $('#inputs').fadeOut();
+            $('#theme').fadeOut();
+            settingsOpen = inputsOpen = themeOpen = false;
+        }
+    });
+    
+    // إغلاق الأزرار
+    $('.settings-close, .inputs-tab.close, .theme-close').on('click', function() {
+        $('#settings, #inputs, #theme').fadeOut();
+        settingsOpen = inputsOpen = themeOpen = false;
+    });
+    
+    // تبديل علامات التبويب في الإدخالات
+    $('.inputs-tab').on('click', function() {
+        const target = $(this).attr('target');
+        $('.inputs-tab').removeClass('active');
+        $(this).addClass('active');
+        $('.inputs-menu').removeClass('active');
+        $(target).addClass('active');
+    });
+    
+    // تحرير مفاتيح الاختصار
+    $('.key').on('click', function() {
+        const $input = $(this);
+        const originalValue = $input.val();
+        $input.val('...');
+        
+        $(document).one('keydown', function(e) {
+            let key = e.key.toUpperCase();
+            if (key === ' ') key = 'SPACE';
+            if (key === 'ESCAPE') key = 'ESC';
+            if (key === 'CONTROL') key = 'CTRL';
+            if (key === 'ALT') key = 'ALT';
+            if (key === 'SHIFT') key = 'SHIFT';
+            
+            $input.val(key);
+            e.preventDefault();
+            e.stopPropagation();
+        });
+    });
+    
+    // حفظ التغييرات على الحقول
+    $('#tag, #nick, #skin').on('change', function() {
+        playerSettings.tag = $('#tag').val();
+        playerSettings.nick = $('#nick').val();
+        playerSettings.skin = $('#skin').val();
+        saveSettings();
+        updateSkinPreview(playerSettings.skin);
+        
+        // تحديث السيرفر إذا كان متصلاً
+        if (socket && isConnected) {
+            socket.emit('updateProfile', {
+                nick: playerSettings.nick,
+                tag: playerSettings.tag,
+                skin: playerSettings.skin
+            });
+        }
+    });
+    
+    // أزرار اللعب والمشاهدة
+    $('#button-play').on('click', function() {
+        const server = $('#servers').val();
+        if (!server) {
+            alert('Please select a server!');
+            return;
+        }
+        saveSettings();
+        connectToServer(server, false);
+    });
+    
+    $('#button-spectate').on('click', function() {
+        const server = $('#servers').val();
+        if (!server) {
+            alert('Please select a server!');
+            return;
+        }
+        saveSettings();
+        connectToServer(server, true);
+    });
+    
+    // ========== إعدادات النطاق ==========
+    $('.settings-options[type="options"] i').on('click', function() {
+        const $container = $(this).parent();
+        const $options = $container.find('b');
+        let activeIndex = -1;
+        
+        $options.each(function(i) {
+            if ($(this).hasClass('active')) activeIndex = i;
+        });
+        
+        let newIndex;
+        if ($(this).hasClass('fa-chevron-left')) {
+            newIndex = activeIndex - 1;
+            if (newIndex < 0) newIndex = $options.length - 1;
+        } else {
+            newIndex = activeIndex + 1;
+            if (newIndex >= $options.length) newIndex = 0;
+        }
+        
+        $options.removeClass('active');
+        $options.eq(newIndex).addClass('active');
+        
+        const settingName = $container.parent().attr('name');
+        const settingValue = $options.eq(newIndex).attr('value');
+        
+        if (settingName) {
+            localStorage.setItem('endymion_' + settingName, settingValue);
+            console.log('Setting changed:', settingName, settingValue);
+        }
+    });
+    
+    // ========== إعدادات النطاق المنزلق ==========
+    $('.settings-options[type="range"] .fa-chevron-left, .settings-options[type="range"] .fa-chevron-right').on('click', function() {
+        const $container = $(this).parent();
+        const $span = $container.find('.outer');
+        let currentValue = parseInt($span.attr('value'));
+        const step = parseInt($span.attr('step')) || 1;
+        const min = parseInt($span.attr('min')) || 0;
+        const max = parseInt($span.attr('max')) || 100;
+        
+        let newValue;
+        if ($(this).hasClass('fa-chevron-left')) {
+            newValue = Math.max(min, currentValue - step);
+        } else {
+            newValue = Math.min(max, currentValue + step);
+        }
+        
+        $span.attr('value', newValue);
+        $span.find('.inner').css('width', ((newValue - min) / (max - min) * 100) + '%');
+        $container.find('.range-value').text('[' + newValue + ']');
+        
+        const settingName = $container.parent().attr('name');
+        if (settingName) {
+            localStorage.setItem('endymion_' + settingName, newValue);
+            console.log('Range changed:', settingName, newValue);
+        }
+    });
+    
+    // ========== إعدادات الألوان ==========
+    $('input[type="color"]').on('change', function() {
+        const settingName = $(this).attr('id');
+        const value = $(this).val();
+        localStorage.setItem('endymion_' + settingName, value);
+        console.log('Color changed:', settingName, value);
+    });
+    
+    // تحميل الألوان المحفوظة
+    function loadColors() {
+        $('input[type="color"]').each(function() {
+            const saved = localStorage.getItem('endymion_' + $(this).attr('id'));
+            if (saved) $(this).val(saved);
+        });
+    }
+    
+    // تحميل الإعدادات المنزلقة
+    function loadRanges() {
+        $('.settings-options[type="range"]').each(function() {
+            const settingName = $(this).attr('name');
+            const saved = localStorage.getItem('endymion_' + settingName);
+            if (saved) {
+                const $span = $(this).find('.outer');
+                const min = parseInt($span.attr('min')) || 0;
+                const max = parseInt($span.attr('max')) || 100;
+                $span.attr('value', saved);
+                $span.find('.inner').css('width', ((saved - min) / (max - min) * 100) + '%');
+                $(this).find('.range-value').text('[' + saved + ']');
+            }
+        });
+    }
+    
+    // تحميل إعدادات الخيارات
+    function loadOptions() {
+        $('.settings-options[type="options"]').each(function() {
+            const settingName = $(this).attr('name');
+            const saved = localStorage.getItem('endymion_' + settingName);
+            if (saved) {
+                $(this).find('b').removeClass('active');
+                $(this).find('b[value="' + saved + '"]').addClass('active');
+            }
+        });
+    }
+    
+    // ========== مفاتيح الاختصار ==========
+    $(document).on('keydown', function(e) {
+        if ($('#message').is(':focus')) return;
+        
+        const key = e.key.toUpperCase();
+        
+        // Tab للتبديل بين الحسابات
+        if (key === 'TAB') {
+            e.preventDefault();
+            switchTab();
+        }
+        
+        // ESC لإظهار/إخفاء القائمة
+        if (key === 'ESCAPE') {
+            e.preventDefault();
+            $('#menu-overlay').fadeToggle();
+        }
+        
+        // Enter للدردشة
+        if (key === 'ENTER') {
+            e.preventDefault();
+            $('#message').focus();
+        }
+        
+        // مفاتيح التحكم في اللعبة
+        if (socket && isConnected && !$('#menu-overlay').is(':visible')) {
+            if (key === 'W') socket.emit('feed');
+            if (key === ' ' || key === 'SPACE') socket.emit('split');
+            if (key === '`' || key === '~') socket.emit('respawn');
+            if (key === 'N') socket.emit('toggleNick');
+            if (key === 'M') socket.emit('toggleMass');
+        }
+    });
+    
+    // ========== جلب قائمة السيرفرات ==========
+    function fetchServers() {
+        // محاكاة قائمة سيرفرات (للتجربة)
+        const servers = [
+            { name: 'EU-London', url: 'https://eu1.3rb.io' },
+            { name: 'US-New York', url: 'https://us1.3rb.io' },
+            { name: 'AS-Singapore', url: 'https://as1.3rb.io' }
+        ];
+        
+        const $select = $('#servers');
+        servers.forEach(s => {
+            $select.append(`<option value="${s.url}">${s.name}</option>`);
+        });
+        
+        // تحميل السيرفر المحفوظ
+        const savedServer = localStorage.getItem('endymion_server');
+        if (savedServer) $select.val(savedServer);
+        
+        $select.on('change', function() {
+            localStorage.setItem('endymion_server', $(this).val());
+        });
+    }
+    
+    // ========== التهيئة ==========
+    function init() {
+        loadSettings();
+        loadColors();
+        loadRanges();
+        loadOptions();
+        fetchServers();
+        updateSkinPreview(playerSettings.skin);
+        
+        // إخفاء شاشة التحميل بعد قليل
+        setTimeout(() => {
+            $('#loading-screen').fadeOut();
+        }, 1500);
+        
+        // معاينة الصورة عند تغيير حقل السكين
+        $('#skin').on('input', function() {
+            updateSkinPreview($(this).val());
+        });
+        
+        console.log('✅ Endymion UI Ready');
+    }
+    
+    init();
+})();
+</script>
+</body>
+</html>
